@@ -1,1 +1,897 @@
-<h1>HOLA</h1>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Margen por venta | Calculadora</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --bg-1: #0f0f0f;
+            --bg-2: #141414;
+            --border: #1f1f1f;
+            --border-hi: #2a2a2a;
+            --text: #e5e5e5;
+            --text-dim: #a3a3a3;
+            --text-muted: #737373;
+            --accent: #22c55e;
+        }
+        * { -webkit-tap-highlight-color: transparent; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Geist', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+        }
+        .font-mono { font-family: 'Geist Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1, 'zero' 1; }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+
+        /* ---- Header sticky ---- */
+        .stickyhead {
+            position: sticky; top: 0; z-index: 40;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            background: rgba(10,10,10,0.85);
+            border-bottom: 1px solid transparent;
+            transition: border-color .2s ease, padding .2s ease;
+        }
+        .stickyhead.is-stuck { border-bottom-color: var(--border); }
+        .stickyhead::before {
+            content: '';
+            position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(900px 220px at 50% -40%, rgba(34,197,94,.08), transparent 60%);
+        }
+
+        /* ---- Inputs ---- */
+        .field {
+            position: relative;
+            display: flex; align-items: center; gap: 8px;
+            padding: 10px 12px;
+            background: #111111;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            transition: border-color .15s ease, background .15s ease;
+        }
+        .field:hover { border-color: var(--border-hi); }
+        .field:focus-within { border-color: var(--accent); background: #0f1411; }
+        .field .prefix { color: var(--text-muted); font-weight: 500; font-size: 14px; }
+        .field input,
+        .field select {
+            background: transparent; border: 0; outline: none;
+            color: var(--text); font-family: 'Geist Mono', ui-monospace, monospace;
+            font-size: 16px; font-feature-settings: 'tnum' 1;
+            width: 100%; min-width: 0;
+        }
+        .field input::placeholder { color: #525252; }
+        .field select {
+            cursor: pointer; appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23737373'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 0 center; background-size: 1rem;
+            padding-right: 1.5rem;
+        }
+        .field.compact { padding: 6px 10px; }
+        .field.compact input { font-size: 14px; }
+
+        /* ---- Cards ---- */
+        .card {
+            background: linear-gradient(180deg, rgba(24,24,27,0.5), rgba(24,24,27,0.25));
+            border: 1px solid var(--border);
+            border-radius: 14px;
+        }
+        .section-title {
+            display: flex; align-items: center; gap: 8px;
+            color: var(--text-dim);
+            font-size: 11px; font-weight: 600;
+            letter-spacing: 0.1em; text-transform: uppercase;
+        }
+        .section-title svg { color: var(--text-muted); }
+
+        .segment { transition: width .5s cubic-bezier(.4,0,.2,1); }
+
+        /* ---- Chips ---- */
+        .chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 3px 10px; border-radius: 999px;
+            font-size: 11px; font-weight: 500;
+            border: 1px solid transparent;
+            transition: all .2s ease;
+        }
+        .chip-good { background: rgba(34,197,94,.1); color: #4ade80; border-color: rgba(34,197,94,.25); }
+        .chip-warn { background: rgba(234,179,8,.1);  color: #facc15; border-color: rgba(234,179,8,.25); }
+        .chip-bad  { background: rgba(239,68,68,.1);  color: #f87171; border-color: rgba(239,68,68,.25); }
+        .chip-neutral { background: #181818; color: var(--text-dim); border-color: var(--border-hi); }
+        .dot { width: 6px; height: 6px; border-radius: 999px; display: inline-block; }
+
+        /* ---- Botón ---- */
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 12px; border-radius: 8px;
+            font-size: 12px; font-weight: 500;
+            color: var(--text-dim);
+            background: #161616; border: 1px solid var(--border);
+            cursor: pointer; transition: all .15s ease;
+        }
+        .btn:hover { background: #1d1d1d; border-color: var(--border-hi); color: var(--text); }
+        .btn:active { transform: translateY(1px); }
+        .btn svg { width: 13px; height: 13px; }
+        .btn-primary { color: #4ade80; background: rgba(34,197,94,.08); border-color: rgba(34,197,94,.25); }
+        .btn-primary:hover { background: rgba(34,197,94,.12); border-color: rgba(34,197,94,.4); color: #4ade80; }
+
+        /* ---- Tooltip ---- */
+        .info-dot {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 14px; height: 14px; border-radius: 999px;
+            background: #262626; color: #a3a3a3;
+            font-size: 9px; font-weight: 700;
+            cursor: help; line-height: 1;
+        }
+        .info-dot:hover { background: #3a3a3a; color: var(--text); }
+
+        /* ---- Micro animación cuando actualiza el número principal ---- */
+        @keyframes pulse-num {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.015); }
+            100% { transform: scale(1); }
+        }
+        .pulse { animation: pulse-num .35s ease; transform-origin: left center; }
+
+        /* ---- Toast ---- */
+        #toast {
+            position: fixed; bottom: 20px; left: 50%;
+            transform: translate(-50%, 20px);
+            background: #181818; color: var(--text);
+            border: 1px solid var(--border-hi);
+            padding: 8px 14px; border-radius: 10px;
+            font-size: 13px; opacity: 0; pointer-events: none;
+            transition: opacity .2s ease, transform .2s ease;
+            z-index: 100;
+        }
+        #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+        /* ---- Segment labels dentro de la barra ---- */
+        .bar-wrap { position: relative; }
+        .bar { height: 14px; display: flex; border-radius: 10px; overflow: hidden; background: #1a1a1a; box-shadow: inset 0 0 0 1px var(--border); }
+        .seg-label { font-size: 9px; font-weight: 600; color: rgba(0,0,0,.65); padding: 0 6px; display: flex; align-items: center; font-family: 'Geist Mono', monospace; letter-spacing: -.02em; }
+
+        /* ---- Scrollbar sutil ---- */
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #1f1f1f; border-radius: 10px; border: 2px solid #0a0a0a; }
+        ::-webkit-scrollbar-thumb:hover { background: #2f2f2f; }
+
+        @media (max-width: 640px) {
+            .stickyhead.is-stuck .hero-big { font-size: 1.75rem; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== HEADER STICKY ==================== -->
+    <header id="stickyHead" class="stickyhead px-4 py-5 sm:px-6">
+        <div class="max-w-3xl mx-auto relative">
+            <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+                        <p class="text-[10px] text-zinc-500 uppercase tracking-[0.15em]">Ganancia neta por venta</p>
+                        <span id="statusChip" class="chip chip-neutral"><span class="dot bg-zinc-500"></span>Sin datos</span>
+                    </div>
+                    <p id="resTotalFinal" class="hero-big font-mono text-4xl sm:text-5xl font-semibold tracking-tight leading-none">$ 0</p>
+                    <p class="mt-2 text-sm text-zinc-500 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span>Margen <span id="resRentabilidad" class="text-zinc-400 font-medium font-mono">0.0%</span></span>
+                        <span class="hidden sm:inline text-zinc-700">·</span>
+                        <span>Utilidad bruta <span id="resUtilidadBrutaInline" class="text-zinc-400 font-medium font-mono">$ 0</span></span>
+                    </p>
+                </div>
+                <div class="flex items-center gap-5 shrink-0">
+                    <div>
+                        <p class="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">Cotización USD</p>
+                        <div class="flex items-center gap-1">
+                            <span class="text-zinc-600 text-sm">$</span>
+                            <input type="text" inputmode="decimal" id="dolarHoy" value="1430" class="bg-transparent border-0 border-b border-zinc-700 focus:border-emerald-500 focus:outline-none font-mono text-right text-base text-emerald-400 w-20 py-0.5 transition-colors">
+                        </div>
+                    </div>
+                    <div class="h-10 w-px bg-zinc-800"></div>
+                    <div class="text-right">
+                        <p class="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">CPA en USD</p>
+                        <p class="font-mono text-base text-zinc-300" id="resCpaUsd">U$S 0.00</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== FORM ==================== -->
+    <main class="flex-1 px-4 py-6 sm:px-6 pb-16">
+        <div class="max-w-3xl mx-auto">
+
+            <!-- Acciones -->
+            <div class="flex items-center justify-between mb-5 flex-wrap gap-2">
+                <p class="text-xs text-zinc-500">Completá los campos para ver tu ganancia real por venta.</p>
+                <div class="flex items-center gap-2">
+                    <button class="btn" onclick="loadExample()" title="Cargar valores de ejemplo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                        Ejemplo
+                    </button>
+                    <button class="btn" onclick="resetAll()" title="Limpiar todos los campos">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+                        Limpiar
+                    </button>
+                    <button class="btn btn-primary" onclick="copySummary()" title="Copiar resumen al portapapeles">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        Copiar
+                    </button>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: Venta y costos -->
+            <div class="card p-4 sm:p-5 mb-4">
+                <div class="section-title mb-4">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    Venta y costos
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="precioVenta" class="block text-xs text-zinc-400 mb-1.5">Precio de venta</label>
+                        <div class="field">
+                            <span class="prefix">$</span>
+                            <input type="text" inputmode="decimal" id="precioVenta" placeholder="0">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="costoProducto" class="block text-xs text-zinc-400 mb-1.5">Costo producto</label>
+                        <div class="field">
+                            <span class="prefix">$</span>
+                            <input type="text" inputmode="decimal" id="costoProducto" placeholder="0">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="costoEnvio" class="block text-xs text-zinc-400 mb-1.5">Costo envío</label>
+                        <div class="field">
+                            <span class="prefix">$</span>
+                            <input type="text" inputmode="decimal" id="costoEnvio" placeholder="0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: Fees e impuestos -->
+            <div class="card p-4 sm:p-5 mb-4">
+                <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                    <div class="section-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                        Fees e impuestos
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px] text-zinc-500">
+                        <span>Total fees</span>
+                        <span id="resTotalFeesPerc" class="font-mono text-zinc-300">0%</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="gatewaySelect" class="block text-xs text-zinc-400 mb-1.5">Medio de pago</label>
+                    <div class="field">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-zinc-500"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                        <select id="gatewaySelect" onchange="applyGatewayFromSelect()">
+                            <option value="pagoNube">Pago Nube (20% + 0%)</option>
+                            <option value="mercadoPago">Mercado Pago (25% + 2%)</option>
+                            <option value="goCuotas">GoCuotas (15% + 0%)</option>
+                            <option value="custom">Personalizado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label for="pagoComision" class="block text-[10px] text-zinc-500 mb-1 uppercase tracking-wider">Pasarela %</label>
+                        <div class="field compact">
+                            <input type="text" inputmode="decimal" id="pagoComision" value="20">
+                            <span class="prefix">%</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="tiendaNubeComision" class="block text-[10px] text-zinc-500 mb-1 uppercase tracking-wider">Plataforma %</label>
+                        <div class="field compact">
+                            <input type="text" inputmode="decimal" id="tiendaNubeComision" value="0">
+                            <span class="prefix">%</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="iibb" class="block text-[10px] text-zinc-500 mb-1 uppercase tracking-wider">IIBB %</label>
+                        <div class="field compact">
+                            <input type="text" inputmode="decimal" id="iibb" value="4.5">
+                            <span class="prefix">%</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="iva" class="flex items-center gap-1 text-[10px] text-zinc-500 mb-1 uppercase tracking-wider">
+                            IVA %
+                            <span class="info-dot" title="Tasa efectiva sobre la venta bruta. Si tu precio incluye 21% de IVA, ingresá ~17.36% (21/121). Si sos monotributista, dejá 0.">i</span>
+                        </label>
+                        <div class="field compact">
+                            <input type="text" inputmode="decimal" id="iva" value="0">
+                            <span class="prefix">%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: Publicidad -->
+            <div class="card p-4 sm:p-5 mb-6">
+                <div class="section-title mb-4">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+                    Publicidad
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="cpaPesos" class="block text-xs text-zinc-400 mb-1.5">CPA (costo por venta con ads)</label>
+                        <div class="field">
+                            <span class="prefix">$</span>
+                            <input type="text" inputmode="decimal" id="cpaPesos" placeholder="0">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1.5">ROAS actual</label>
+                        <div class="field" style="pointer-events:none; background:#0c0c0c;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-zinc-500"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                            <span id="resRoasActual" class="font-mono text-zinc-300">—</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== RESULTADOS ==================== -->
+            <div class="space-y-5">
+
+                <!-- Barra de reparto -->
+                <div class="card p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                        <div class="section-title">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 12L12 3"/><path d="M12 3v9h9"/></svg>
+                            Reparto de cada peso vendido
+                        </div>
+                        <p id="barHint" class="text-[11px] text-zinc-500 font-mono">—</p>
+                    </div>
+
+                    <div class="bar-wrap">
+                        <div class="bar">
+                            <div id="barProd"   class="segment bg-amber-500/85"    title="Producto + envío"></div>
+                            <div id="barImp"    class="segment bg-sky-500/80"      title="Fees e impuestos"></div>
+                            <div id="barMkt"    class="segment bg-fuchsia-500/75"  title="Publicidad"></div>
+                            <div id="barProfit" class="segment bg-emerald-500"     title="Ganancia"></div>
+                            <div id="barLoss"   class="segment bg-red-500/85"      title="Pérdida"></div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2 text-[11px]">
+                        <div class="flex items-center gap-2 text-zinc-500">
+                            <span class="dot bg-amber-500/85"></span>Producto
+                            <span id="legendProd" class="text-zinc-300 font-mono ml-auto">0%</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-zinc-500">
+                            <span class="dot bg-sky-500/80"></span>Fees
+                            <span id="legendFees" class="text-zinc-300 font-mono ml-auto">0%</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-zinc-500">
+                            <span class="dot bg-fuchsia-500/75"></span>Ads
+                            <span id="legendAds" class="text-zinc-300 font-mono ml-auto">0%</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-zinc-500">
+                            <span id="legendResultDot" class="dot bg-emerald-500"></span>
+                            <span id="legendResultLabel">Ganancia</span>
+                            <span id="legendResult" class="text-zinc-300 font-mono ml-auto">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Métricas -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div class="card p-3">
+                        <div class="flex items-center gap-1.5 text-[10px] text-zinc-500 uppercase tracking-wider">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            Utilidad bruta
+                        </div>
+                        <p class="font-mono text-lg text-white mt-1" id="resUtilidadBruta">$ 0</p>
+                    </div>
+                    <div class="card p-3">
+                        <div class="flex items-center gap-1.5 text-[10px] text-zinc-500 uppercase tracking-wider">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/><path d="M12 8v4l3 2"/></svg>
+                            ROAS de equilibrio
+                        </div>
+                        <p class="font-mono text-lg text-white mt-1" id="resRoasObjetivo">—</p>
+                    </div>
+                    <div class="card p-3 col-span-2 sm:col-span-1">
+                        <div class="flex items-center gap-1.5 text-[10px] text-zinc-500 uppercase tracking-wider">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                            Total fees aplicados
+                        </div>
+                        <p class="font-mono text-lg text-white mt-1" id="resTotalFees">$ 0</p>
+                    </div>
+                </div>
+
+                <!-- CPA máximo destacado -->
+                <div class="relative overflow-hidden rounded-[14px] p-5 border border-emerald-500/20"
+                     style="background: linear-gradient(135deg, rgba(34,197,94,0.12), rgba(34,197,94,0.03));">
+                    <div class="absolute -top-12 -right-12 w-48 h-48 rounded-full" style="background: radial-gradient(circle, rgba(34,197,94,.2), transparent 70%);"></div>
+                    <div class="relative flex items-start justify-between gap-4">
+                        <div class="min-w-0">
+                            <p class="text-[10px] text-emerald-300/70 uppercase tracking-[0.15em] mb-1.5 flex items-center gap-1.5">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M15 9.5C15 8 13.5 7 12 7s-3 1-3 2.5S10.5 12 12 12s3 1 3 2.5-1.5 2.5-3 2.5-3-1-3-2.5"/></svg>
+                                Máximo a invertir en ads por venta
+                            </p>
+                            <p class="font-mono text-2xl sm:text-3xl text-emerald-400 font-semibold tracking-tight" id="resCpaMax">$ 0</p>
+                            <p class="text-[11px] text-zinc-500 mt-1.5">Punto de equilibrio. Por encima, cada venta con ads deja pérdida.</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">En USD</p>
+                            <p class="font-mono text-sm text-zinc-300" id="resCpaMaxUsd">U$S 0.00</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ROAS actual vs equilibrio -->
+                <div id="roasBarWrap" class="hidden card p-4">
+                    <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                        <div class="section-title">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                            ROAS actual vs equilibrio
+                        </div>
+                        <p class="text-[11px] font-mono text-zinc-400">
+                            <span id="roasActualText" class="text-zinc-200">0.00</span>
+                            <span class="text-zinc-600 mx-1">/</span>
+                            <span id="roasObjText" class="text-zinc-500">0.00</span>
+                        </p>
+                    </div>
+                    <div class="h-2 bg-zinc-800 rounded-full overflow-hidden relative">
+                        <div id="roasBar" class="h-full rounded-full transition-all" style="width:0%; background:#22c55e;"></div>
+                        <div class="absolute top-0 bottom-0 w-px bg-zinc-400/40" style="left:66.66%;">
+                            <span class="absolute -top-4 left-1/2 -translate-x-1/2 text-[9px] text-zinc-500 whitespace-nowrap">equilibrio</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Insight -->
+                <div id="insightCard" class="card p-4">
+                    <div class="flex items-start gap-3">
+                        <div id="insightIconWrap" class="shrink-0 w-8 h-8 rounded-lg bg-zinc-800/80 flex items-center justify-center">
+                            <svg id="insightIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-zinc-400">
+                                <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-semibold text-zinc-200" id="insightTitle">Análisis</p>
+                            <p class="text-sm text-zinc-500 mt-0.5 leading-relaxed" id="insightDesc">Completá los datos para ver recomendaciones.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Definiciones -->
+                <details class="mt-8 pt-6 border-t border-zinc-800 group">
+                    <summary class="text-xs font-semibold text-zinc-500 uppercase tracking-[0.15em] cursor-pointer list-none flex items-center gap-2 hover:text-zinc-300 transition-colors">
+                        <span class="group-open:rotate-90 transition-transform inline-block">▶</span>
+                        Definiciones de los términos
+                    </summary>
+                    <dl class="mt-5 grid sm:grid-cols-2 gap-4 text-sm">
+                        <div><dt class="font-semibold text-zinc-300">Precio de venta</dt><dd class="text-zinc-500 mt-0.5">El monto por el que vendés el producto al cliente (final con envío si lo cobrás aparte, o todo incluido).</dd></div>
+                        <div><dt class="font-semibold text-zinc-300">Costo producto</dt><dd class="text-zinc-500 mt-0.5">Lo que te cuesta fabricar o comprar el producto.</dd></div>
+                        <div><dt class="font-semibold text-zinc-300">Costo envío</dt><dd class="text-zinc-500 mt-0.5">Lo que pagás por logística al enviar al cliente.</dd></div>
+                        <div><dt class="font-semibold text-zinc-300">Pasarela / Plataforma</dt><dd class="text-zinc-500 mt-0.5">Comisiones sobre la venta: pasarela procesa el pago, plataforma es la tienda. Se aplican sobre el precio de venta.</dd></div>
+                        <div><dt class="font-semibold text-zinc-300">IIBB</dt><dd class="text-zinc-500 mt-0.5">Impuesto sobre los Ingresos Brutos. Varía por actividad y jurisdicción.</dd></div>
+                        <div><dt class="font-semibold text-zinc-300">IVA</dt><dd class="text-zinc-500 mt-0.5">Tasa <b>efectiva</b> sobre la venta bruta. Si el precio incluye 21%, usar 21/121 ≈ 17.36%. Monotributo: 0.</dd></div>
+                        <div><dt class="font-semibold text-zinc-300">CPA</dt><dd class="text-zinc-500 mt-0.5">Costo por adquisición: cuánto gastás en ads por cada venta generada.</dd></div>
+                        <div><dt class="font-semibold text-zinc-300">ROAS</dt><dd class="text-zinc-500 mt-0.5">Ingresos ÷ gasto en ads. Si gastás $500 y la venta fue de $5.000, ROAS = 10.</dd></div>
+                        <div><dt class="font-semibold text-zinc-300">ROAS de equilibrio</dt><dd class="text-zinc-500 mt-0.5">Mínimo para no perder: <span class="font-mono">Precio ÷ Utilidad bruta</span>.</dd></div>
+                        <div><dt class="font-semibold text-zinc-300">Utilidad bruta</dt><dd class="text-zinc-500 mt-0.5">Lo que queda antes del CPA: venta menos fees, impuestos y costos de producto/envío.</dd></div>
+                        <div><dt class="font-semibold text-zinc-300">Ganancia neta</dt><dd class="text-zinc-500 mt-0.5">Utilidad bruta menos CPA.</dd></div>
+                        <div><dt class="font-semibold text-zinc-300">CPA máximo</dt><dd class="text-zinc-500 mt-0.5">Igual a la utilidad bruta. Techo de inversión en ads antes de operar en pérdida.</dd></div>
+                    </dl>
+                </details>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast">Copiado al portapapeles</div>
+
+    <script>
+        // --- Config ---
+        var GATEWAYS = {
+            pagoNube:    { fee: 20, platform: 0 },
+            mercadoPago: { fee: 25, platform: 2 },
+            goCuotas:    { fee: 15, platform: 0 }
+        };
+        var MONEY_FIELDS = ['precioVenta','costoProducto','costoEnvio','cpaPesos','dolarHoy'];
+        var PERC_FIELDS  = ['pagoComision','tiendaNubeComision','iibb','iva'];
+
+        // --- Helpers ---
+        function parseLocaleNumber(str) {
+            if (typeof str !== 'string') str = String(str == null ? '' : str);
+            // Acepta "1.234,56" (es-AR) o "1234.56"
+            var cleaned = str.replace(/\s/g, '').replace(/[^\d.,-]/g, '');
+            if (cleaned.indexOf(',') > -1) cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+            var n = parseFloat(cleaned);
+            return isFinite(n) ? n : 0;
+        }
+        function getNum(id) {
+            var el = document.getElementById(id);
+            if (!el) return 0;
+            if (el.dataset.raw !== undefined && el.dataset.raw !== '') return parseFloat(el.dataset.raw) || 0;
+            return parseLocaleNumber(el.value);
+        }
+        function formatARS(n) {
+            if (!isFinite(n)) return '$ 0';
+            var sign = n < 0 ? '-' : '';
+            return sign + '$ ' + Math.abs(Math.round(n)).toLocaleString('es-AR');
+        }
+        function formatIntLocale(n) {
+            if (!isFinite(n) || n === 0) return '';
+            return Math.round(n).toLocaleString('es-AR');
+        }
+        function pulseEl(el) {
+            el.classList.remove('pulse');
+            void el.offsetWidth;
+            el.classList.add('pulse');
+        }
+
+        // --- Input formatting ---
+        function setupMoneyInput(id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('focus', function() {
+                var raw = el.dataset.raw || '';
+                el.value = raw ? String(raw) : '';
+            });
+            el.addEventListener('blur', function() {
+                var n = parseLocaleNumber(el.value);
+                el.dataset.raw = n ? String(n) : '0';
+                el.value = n ? formatIntLocale(n) : '';
+            });
+            el.addEventListener('input', function() {
+                // actualizar raw en vivo (aceptando dígitos, coma, punto, signo menos)
+                var cleaned = el.value.replace(/[^\d.,-]/g, '');
+                el.dataset.raw = String(parseLocaleNumber(cleaned));
+                calculate();
+            });
+        }
+        function setupPercInput(id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('input', function() {
+                el.dataset.raw = String(parseLocaleNumber(el.value));
+                if (id === 'pagoComision' || id === 'tiendaNubeComision') {
+                    syncGatewayFromInputs();
+                }
+                calculate();
+            });
+            el.addEventListener('blur', function() {
+                var n = parseLocaleNumber(el.value);
+                el.value = n === 0 ? '0' : String(n);
+                el.dataset.raw = String(n);
+            });
+            el.dataset.raw = String(parseLocaleNumber(el.value));
+        }
+        function setMoneyValue(id, n) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.dataset.raw = String(n || 0);
+            el.value = n ? formatIntLocale(n) : '';
+        }
+        function setPercValue(id, n) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.dataset.raw = String(n || 0);
+            el.value = String(n || 0);
+        }
+
+        // --- Gateways ---
+        function applyGatewayFromSelect() {
+            var key = document.getElementById('gatewaySelect').value;
+            if (key === 'custom') { calculate(); return; }
+            var g = GATEWAYS[key];
+            setPercValue('pagoComision', g.fee);
+            setPercValue('tiendaNubeComision', g.platform);
+            calculate();
+        }
+        function syncGatewayFromInputs() {
+            var sel = document.getElementById('gatewaySelect');
+            var fee = getNum('pagoComision');
+            var plat = getNum('tiendaNubeComision');
+            var match = null;
+            for (var k in GATEWAYS) {
+                if (GATEWAYS[k].fee === fee && GATEWAYS[k].platform === plat) { match = k; break; }
+            }
+            sel.value = match || 'custom';
+        }
+
+        // --- Acciones ---
+        function loadExample() {
+            setMoneyValue('precioVenta', 120000);
+            setMoneyValue('costoProducto', 45000);
+            setMoneyValue('costoEnvio', 3500);
+            setMoneyValue('cpaPesos', 8000);
+            setMoneyValue('dolarHoy', 1430);
+            setPercValue('pagoComision', 20);
+            setPercValue('tiendaNubeComision', 0);
+            setPercValue('iibb', 4.5);
+            setPercValue('iva', 0);
+            document.getElementById('gatewaySelect').value = 'pagoNube';
+            calculate();
+            showToast('Ejemplo cargado');
+        }
+        function resetAll() {
+            MONEY_FIELDS.forEach(function(id) { if (id !== 'dolarHoy') setMoneyValue(id, 0); });
+            setPercValue('pagoComision', 20);
+            setPercValue('tiendaNubeComision', 0);
+            setPercValue('iibb', 4.5);
+            setPercValue('iva', 0);
+            document.getElementById('gatewaySelect').value = 'pagoNube';
+            calculate();
+            showToast('Campos limpios');
+        }
+        function copySummary() {
+            var pv  = getNum('precioVenta');
+            var ub  = lastResults.utilidadBruta;
+            var neto = lastResults.netoFinal;
+            var rent = lastResults.rentabilidad;
+            var cpa  = getNum('cpaPesos');
+            var roas = lastResults.roasActual;
+            var roasEq = lastResults.roasObj;
+            var cpaMax = Math.max(0, ub);
+            var lines = [
+                'Resumen de rentabilidad',
+                '────────────────────────',
+                'Precio venta:   ' + formatARS(pv),
+                'Utilidad bruta: ' + formatARS(ub),
+                'CPA:            ' + formatARS(cpa),
+                'Ganancia neta:  ' + formatARS(neto) + '  (' + rent.toFixed(1) + '%)',
+                'ROAS actual:    ' + (cpa > 0 ? roas.toFixed(2) : '—'),
+                'ROAS equilib.:  ' + (roasEq > 0 ? roasEq.toFixed(2) : '—'),
+                'CPA máximo:     ' + (ub > 0 ? formatARS(cpaMax) : 'No viable')
+            ];
+            var text = lines.join('\n');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function() { showToast('Resumen copiado'); });
+            } else {
+                var ta = document.createElement('textarea');
+                ta.value = text; document.body.appendChild(ta);
+                ta.select(); document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('Resumen copiado');
+            }
+        }
+        function showToast(msg) {
+            var t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(function() { t.classList.remove('show'); }, 1800);
+        }
+
+        // --- Insight icons ---
+        var ICONS = {
+            info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+            good: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+            warn: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+            bad:  '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>'
+        };
+        function setInsight(kind, title, desc) {
+            var iconWrap = document.getElementById('insightIconWrap');
+            var icon = document.getElementById('insightIcon');
+            var colors = {
+                info: { bg: 'bg-zinc-800/80', text: 'text-zinc-400' },
+                good: { bg: 'bg-emerald-500/15', text: 'text-emerald-400' },
+                warn: { bg: 'bg-yellow-500/15', text: 'text-yellow-400' },
+                bad:  { bg: 'bg-red-500/15', text: 'text-red-400' }
+            };
+            var c = colors[kind] || colors.info;
+            iconWrap.className = 'shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ' + c.bg;
+            icon.setAttribute('class', c.text);
+            icon.innerHTML = ICONS[kind] || ICONS.info;
+            document.getElementById('insightTitle').textContent = title;
+            document.getElementById('insightDesc').textContent = desc;
+        }
+
+        // --- Estado compartido para copy ---
+        var lastResults = { utilidadBruta: 0, netoFinal: 0, rentabilidad: 0, roasActual: 0, roasObj: 0 };
+
+        // --- Cálculo principal ---
+        function calculate() {
+            var precioVenta   = getNum('precioVenta');
+            var costoProducto = getNum('costoProducto');
+            var costoEnvio    = getNum('costoEnvio');
+            var cpaPesos      = getNum('cpaPesos');
+            var dolarHoy      = getNum('dolarHoy') || 1;
+            var pG  = getNum('pagoComision');
+            var pTN = getNum('tiendaNubeComision');
+            var pI  = getNum('iibb');
+            var pV  = getNum('iva');
+
+            var totalFeesPerc = (pG + pTN + pI + pV) / 100;
+            var montoFees     = precioVenta * totalFeesPerc;
+            var utilidadBruta = precioVenta - montoFees - costoProducto - costoEnvio;
+            var netoFinal     = utilidadBruta - cpaPesos;
+            var rentabilidad  = precioVenta > 0 ? (netoFinal / precioVenta) * 100 : 0;
+            var roasActual    = cpaPesos > 0 && precioVenta > 0 ? (precioVenta / cpaPesos) : 0;
+            var roasObj       = utilidadBruta > 0 && precioVenta > 0 ? (precioVenta / utilidadBruta) : 0;
+
+            lastResults = { utilidadBruta: utilidadBruta, netoFinal: netoFinal, rentabilidad: rentabilidad, roasActual: roasActual, roasObj: roasObj };
+
+            // --- Números principales ---
+            var resEl  = document.getElementById('resTotalFinal');
+            var rentEl = document.getElementById('resRentabilidad');
+            var prev = resEl.textContent;
+            var nextText = formatARS(netoFinal);
+            resEl.textContent  = nextText;
+            if (prev !== nextText) pulseEl(resEl);
+            rentEl.textContent = (isFinite(rentabilidad) ? rentabilidad.toFixed(1) : '0.0') + '%';
+
+            document.getElementById('resUtilidadBruta').textContent       = formatARS(utilidadBruta);
+            document.getElementById('resUtilidadBrutaInline').textContent = formatARS(utilidadBruta);
+            document.getElementById('resTotalFees').textContent           = formatARS(montoFees);
+            document.getElementById('resTotalFeesPerc').textContent       = (pG + pTN + pI + pV).toFixed(1) + '%';
+            document.getElementById('resCpaUsd').textContent              = 'U$S ' + (cpaPesos / dolarHoy).toFixed(2);
+
+            var cpaMax = Math.max(0, utilidadBruta);
+            document.getElementById('resCpaMax').textContent    = utilidadBruta > 0 ? formatARS(cpaMax) : 'No viable';
+            document.getElementById('resCpaMaxUsd').textContent = utilidadBruta > 0 ? ('U$S ' + (cpaMax / dolarHoy).toFixed(2)) : '—';
+            document.getElementById('resRoasActual').textContent  = cpaPesos > 0 ? roasActual.toFixed(2) : '—';
+            document.getElementById('resRoasObjetivo').textContent = roasObj > 0 ? roasObj.toFixed(2) : '—';
+
+            // --- Barra de segmentos ---
+            var pProd = precioVenta > 0 ? ((costoProducto + costoEnvio) / precioVenta) * 100 : 0;
+            var pFees = precioVenta > 0 ? (montoFees / precioVenta) * 100 : 0;
+            var pMkt  = precioVenta > 0 ? (cpaPesos / precioVenta) * 100 : 0;
+            var totalCosts = pProd + pFees + pMkt;
+
+            var wProd = pProd, wFees = pFees, wMkt = pMkt, wProfit = 0, wLoss = 0;
+            if (precioVenta <= 0) {
+                wProd = wFees = wMkt = wProfit = wLoss = 0;
+            } else if (totalCosts <= 100) {
+                wProfit = 100 - totalCosts;
+            } else {
+                // Pérdida: normalizar para que ocupe 100% con segmento rojo proporcional
+                var overshoot = totalCosts - 100;
+                var lossShare = Math.min(overshoot, totalCosts);
+                var costsShare = 100 - (lossShare / totalCosts) * 100;
+                var scale = costsShare / totalCosts;
+                wProd = pProd * scale;
+                wFees = pFees * scale;
+                wMkt  = pMkt  * scale;
+                wLoss = 100 - (wProd + wFees + wMkt);
+            }
+            document.getElementById('barProd').style.width   = wProd + '%';
+            document.getElementById('barImp').style.width    = wFees + '%';
+            document.getElementById('barMkt').style.width    = wMkt + '%';
+            document.getElementById('barProfit').style.width = wProfit + '%';
+            document.getElementById('barLoss').style.width   = wLoss + '%';
+
+            document.getElementById('legendProd').textContent = pProd.toFixed(0) + '%';
+            document.getElementById('legendFees').textContent = pFees.toFixed(0) + '%';
+            document.getElementById('legendAds').textContent  = pMkt.toFixed(0)  + '%';
+
+            var legendResultLabel = document.getElementById('legendResultLabel');
+            var legendResultDot   = document.getElementById('legendResultDot');
+            var legendResult      = document.getElementById('legendResult');
+            if (precioVenta <= 0) {
+                legendResultLabel.textContent = 'Ganancia';
+                legendResultDot.className = 'dot bg-emerald-500';
+                legendResult.textContent = '0%';
+            } else if (netoFinal >= 0) {
+                legendResultLabel.textContent = 'Ganancia';
+                legendResultDot.className = 'dot bg-emerald-500';
+                legendResult.textContent = rentabilidad.toFixed(0) + '%';
+            } else {
+                legendResultLabel.textContent = 'Pérdida';
+                legendResultDot.className = 'dot bg-red-500/85';
+                legendResult.textContent = rentabilidad.toFixed(0) + '%';
+            }
+
+            var barHint = document.getElementById('barHint');
+            if (precioVenta <= 0) {
+                barHint.textContent = '—';
+            } else {
+                barHint.textContent = 'Costos ' + totalCosts.toFixed(0) + '% · ' +
+                                      (netoFinal >= 0 ? 'Ganancia ' + rentabilidad.toFixed(0) + '%' : 'Pérdida ' + Math.abs(rentabilidad).toFixed(0) + '%');
+            }
+
+            // --- Estado visual ---
+            var statusChip = document.getElementById('statusChip');
+            if (precioVenta <= 0) {
+                resEl.style.color = '#e5e5e5';
+                rentEl.className = 'text-zinc-400 font-medium font-mono';
+                statusChip.className = 'chip chip-neutral';
+                statusChip.innerHTML = '<span class="dot bg-zinc-500"></span>Sin datos';
+            } else if (netoFinal > 0 && rentabilidad >= 10) {
+                resEl.style.color = '#22c55e';
+                rentEl.className = 'text-emerald-400 font-medium font-mono';
+                statusChip.className = 'chip chip-good';
+                statusChip.innerHTML = '<span class="dot bg-emerald-500"></span>Rentable';
+            } else if (netoFinal > 0) {
+                resEl.style.color = '#facc15';
+                rentEl.className = 'text-yellow-400 font-medium font-mono';
+                statusChip.className = 'chip chip-warn';
+                statusChip.innerHTML = '<span class="dot bg-yellow-500"></span>Margen bajo';
+            } else if (netoFinal === 0) {
+                resEl.style.color = '#a3a3a3';
+                rentEl.className = 'text-zinc-400 font-medium font-mono';
+                statusChip.className = 'chip chip-neutral';
+                statusChip.innerHTML = '<span class="dot bg-zinc-500"></span>Equilibrio';
+            } else {
+                resEl.style.color = '#f87171';
+                rentEl.className = 'text-red-400 font-medium font-mono';
+                statusChip.className = 'chip chip-bad';
+                statusChip.innerHTML = '<span class="dot bg-red-500"></span>Pérdida';
+            }
+
+            // --- Barra ROAS ---
+            var roasWrap = document.getElementById('roasBarWrap');
+            if (cpaPesos > 0 && precioVenta > 0) {
+                roasWrap.classList.remove('hidden');
+                document.getElementById('roasActualText').textContent = roasActual.toFixed(2);
+                document.getElementById('roasObjText').textContent    = roasObj > 0 ? roasObj.toFixed(2) : '—';
+
+                var roasFill;
+                if (roasObj <= 0) {
+                    roasFill = 100;
+                } else if (roasActual <= roasObj) {
+                    roasFill = (roasActual / roasObj) * 66.66;
+                } else {
+                    var extra = Math.min((roasActual - roasObj) / (roasObj * 0.5), 1);
+                    roasFill = 66.66 + extra * 33.34;
+                }
+                var bar = document.getElementById('roasBar');
+                bar.style.width = roasFill + '%';
+                bar.style.background = (roasObj > 0 && roasActual >= roasObj) ? '#22c55e' : '#f87171';
+            } else {
+                roasWrap.classList.add('hidden');
+            }
+
+            // --- Insight ---
+            if (precioVenta <= 0) {
+                setInsight('info', 'Análisis', 'Completá los datos para ver recomendaciones.');
+            } else if (utilidadBruta <= 0) {
+                setInsight('bad', 'Costos superan al precio',
+                    'La utilidad bruta es ' + formatARS(utilidadBruta) + '. Antes de pensar en ads, subí precio o bajá costos/fees — no hay margen para invertir en publicidad.');
+            } else if (roasActual > 0 && roasActual < roasObj) {
+                setInsight('bad', 'ROAS por debajo del equilibrio',
+                    'Cada venta con ads deja pérdida. Actual ' + roasActual.toFixed(2) + ' · mínimo para no perder ' + roasObj.toFixed(2) + '. Bajá CPA o subí ticket.');
+            } else if (rentabilidad >= 0 && rentabilidad < 10) {
+                setInsight('warn', 'Margen bajo',
+                    'Rentabilidad ' + rentabilidad.toFixed(1) + '%. Poco colchón ante cambios de costos. Revisá precio, fees o costo de producto.');
+            } else if (netoFinal > 0) {
+                var headroom = cpaMax - cpaPesos;
+                var desc = cpaPesos > 0
+                    ? 'ROAS ' + roasActual.toFixed(2) + ' (equilibrio ' + roasObj.toFixed(2) + '). Podés invertir hasta ' + formatARS(headroom) + ' más en ads por venta antes de tocar el equilibrio.'
+                    : 'Podés invertir hasta ' + formatARS(cpaMax) + ' en ads por venta sin operar en pérdida.';
+                setInsight('good', 'Margen saludable', desc);
+            } else {
+                setInsight('bad', 'Venta en pérdida',
+                    'Perdés ' + formatARS(Math.abs(netoFinal)) + ' por venta. Tu CPA (' + formatARS(cpaPesos) + ') supera el máximo viable (' + formatARS(cpaMax) + ').');
+            }
+        }
+
+        // --- Sticky observer ---
+        window.addEventListener('scroll', function() {
+            var head = document.getElementById('stickyHead');
+            if (window.scrollY > 8) head.classList.add('is-stuck');
+            else head.classList.remove('is-stuck');
+        }, { passive: true });
+
+        // --- Init ---
+        window.onload = function() {
+            MONEY_FIELDS.forEach(setupMoneyInput);
+            PERC_FIELDS.forEach(setupPercInput);
+
+            // cotización default
+            setMoneyValue('dolarHoy', 1430);
+
+            document.getElementById('gatewaySelect').value = 'pagoNube';
+            calculate();
+        };
+    </script>
+</body>
+</html>
